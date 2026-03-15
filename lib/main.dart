@@ -1,122 +1,199 @@
+// ignore_for_file: public_member_api_docs, sort_constructors_first
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:hive_flutter/hive_flutter.dart';
+import 'package:recipe_tools/features/ingredients/presentation/pages/list_ingredients_screen.dart';
+import 'package:recipe_tools/features/recipes/presentation/pages/list_recipes_screen.dart';
+import 'package:recipe_tools/features/ingredients/data/storage/hive/models/ingredient_hive.dart';
+import 'package:recipe_tools/features/ingredients/data/storage/hive/models/ingredient_pricing_hive.dart';
+import 'package:recipe_tools/features/recipes/data/storage/hive/models/recipe_ingredient_hive.dart';
+import 'features/recipes/data/storage/hive/models/recipe_hive.dart';
 
-void main() {
-  runApp(const MyApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  await Hive.initFlutter();
+  registerHiveAdapters();
+
+  runApp(ProviderScope(child: const MyApp()));
 }
 
-class MyApp extends StatelessWidget {
+registerHiveAdapters() {
+  Hive.registerAdapter(RecipeHiveAdapter());
+  Hive.registerAdapter(RecipeIngredientHiveAdapter());
+  Hive.registerAdapter(IngredientHiveAdapter());
+  Hive.registerAdapter(IngredientPricingHiveAdapter());
+}
+
+class MyApp extends StatefulWidget {
   const MyApp({super.key});
 
-  // This widget is the root of your application.
   @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Flutter Demo',
-      theme: ThemeData(
-        // This is the theme of your application.
-        //
-        // TRY THIS: Try running your application with "flutter run". You'll see
-        // the application has a purple toolbar. Then, without quitting the app,
-        // try changing the seedColor in the colorScheme below to Colors.green
-        // and then invoke "hot reload" (save your changes or press the "hot
-        // reload" button in a Flutter-supported IDE, or press "r" if you used
-        // the command line to start the app).
-        //
-        // Notice that the counter didn't reset back to zero; the application
-        // state is not lost during the reload. To reset the state, use hot
-        // restart instead.
-        //
-        // This works for code too, not just values: Most code changes can be
-        // tested with just a hot reload.
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
+  State<StatefulWidget> createState() => _MyAppState();
+}
+
+class _MyAppState extends State<MyApp> {
+  ThemeMode _themeMode = ThemeMode.system;
+
+  ThemeData buildTheme(Brightness b) {
+    const borderRadius = 4.0;
+
+    final isBright = b == Brightness.light;
+
+    final scheme = ColorScheme.fromSeed(
+      seedColor: const Color.fromARGB(255, 255, 185, 249),
+      brightness: b,
+      dynamicSchemeVariant: DynamicSchemeVariant.fruitSalad,
+      surface: isBright
+          ? Colors.grey.shade100
+          : const Color.fromARGB(255, 23, 23, 24),
+    );
+
+    final inputTheme = InputDecorationTheme(
+      filled: true,
+
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(borderRadius),
+        borderSide: BorderSide.none,
       ),
-      home: const MyHomePage(title: 'Flutter Demo Home Page'),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(borderRadius),
+        borderSide: BorderSide(color: Colors.grey.shade400),
+      ),
+    );
+
+    return ThemeData(
+      scaffoldBackgroundColor: scheme.surface,
+      inputDecorationTheme: inputTheme,
+      dropdownMenuTheme: DropdownMenuThemeData(
+        inputDecorationTheme: inputTheme,
+      ),
+      cardTheme: CardThemeData(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadiusGeometry.circular(borderRadius),
+        ),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: ButtonStyle(
+          minimumSize: WidgetStateProperty.all(const Size.fromHeight(48)),
+          shape: WidgetStateProperty.all(
+            RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(borderRadius),
+            ),
+          ),
+        ),
+      ),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: scheme.surfaceContainerHigh,
+        overlayColor: WidgetStateColor.transparent,
+        indicatorColor: Colors.transparent,
+      ),
+      colorScheme: scheme,
     );
   }
-}
 
-class MyHomePage extends StatefulWidget {
-  const MyHomePage({super.key, required this.title});
-
-  // This widget is the home page of your application. It is stateful, meaning
-  // that it has a State object (defined below) that contains fields that affect
-  // how it looks.
-
-  // This class is the configuration for the state. It holds the values (in this
-  // case the title) provided by the parent (in this case the App widget) and
-  // used by the build method of the State. Fields in a Widget subclass are
-  // always marked "final".
-
-  final String title;
-
-  @override
-  State<MyHomePage> createState() => _MyHomePageState();
-}
-
-class _MyHomePageState extends State<MyHomePage> {
-  int _counter = 0;
-
-  void _incrementCounter() {
+  void _toggleTheme() {
     setState(() {
-      // This call to setState tells the Flutter framework that something has
-      // changed in this State, which causes it to rerun the build method below
-      // so that the display can reflect the updated values. If we changed
-      // _counter without calling setState(), then the build method would not be
-      // called again, and so nothing would appear to happen.
-      _counter++;
+      _themeMode = _themeMode == ThemeMode.dark
+          ? ThemeMode.light
+          : ThemeMode.dark;
     });
   }
 
   @override
   Widget build(BuildContext context) {
-    // This method is rerun every time setState is called, for instance as done
-    // by the _incrementCounter method above.
-    //
-    // The Flutter framework has been optimized to make rerunning build methods
-    // fast, so that you can just rebuild anything that needs updating rather
-    // than having to individually change instances of widgets.
+    return MaterialApp(
+      title: 'Flutter Demo',
+      theme: buildTheme(Brightness.light),
+      darkTheme: buildTheme(Brightness.dark),
+      themeMode: _themeMode,
+      home: NavigationExample(themeMode: _themeMode, toggleTheme: _toggleTheme),
+    );
+  }
+}
+
+class NavigationExample extends StatefulWidget {
+  final ThemeMode themeMode;
+  final void Function() toggleTheme;
+
+  const NavigationExample({
+    super.key,
+    required this.themeMode,
+    required this.toggleTheme,
+  });
+
+  @override
+  State<NavigationExample> createState() => _NavigationExampleState();
+}
+
+class _NavigationExampleState extends State<NavigationExample> {
+  int currentPageIndex = 1;
+
+  @override
+  Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        // TRY THIS: Try changing the color here to a specific color (to
-        // Colors.amber, perhaps?) and trigger a hot reload to see the AppBar
-        // change color while the other colors stay the same.
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        // Here we take the value from the MyHomePage object that was created by
-        // the App.build method, and use it to set our appbar title.
-        title: Text(widget.title),
-      ),
-      body: Center(
-        // Center is a layout widget. It takes a single child and positions it
-        // in the middle of the parent.
-        child: Column(
-          // Column is also a layout widget. It takes a list of children and
-          // arranges them vertically. By default, it sizes itself to fit its
-          // children horizontally, and tries to be as tall as its parent.
-          //
-          // Column has various properties to control how it sizes itself and
-          // how it positions its children. Here we use mainAxisAlignment to
-          // center the children vertically; the main axis here is the vertical
-          // axis because Columns are vertical (the cross axis would be
-          // horizontal).
-          //
-          // TRY THIS: Invoke "debug painting" (choose the "Toggle Debug Paint"
-          // action in the IDE, or press "p" in the console), to see the
-          // wireframe for each widget.
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: <Widget>[
-            const Text('You have pushed the button this many times:'),
-            Text(
-              '$_counter',
-              style: Theme.of(context).textTheme.headlineMedium,
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: currentPageIndex,
+        onDestinationSelected: (int index) {
+          setState(() {
+            currentPageIndex = index;
+          });
+        },
+
+        destinations: <Widget>[
+          NavigationDestination(
+            icon: FaIcon(
+              FontAwesomeIcons.carrot,
+              color: Theme.of(context).colorScheme.onSurface,
             ),
-          ],
-        ),
+            selectedIcon: FaIcon(
+              FontAwesomeIcons.carrot,
+              color: Theme.of(context).colorScheme.primary,
+            ),
+            label: 'Ingredients',
+          ),
+          NavigationDestination(
+            icon: FaIcon(
+              FontAwesomeIcons.book,
+              color: Theme.of(context).colorScheme.onSurface,
+            ),
+            selectedIcon: FaIcon(
+              FontAwesomeIcons.book,
+              color: Theme.of(context).colorScheme.primary,
+            ),
+            label: 'Recipes',
+          ),
+          NavigationDestination(
+            icon: Icon(
+              Icons.explore_outlined,
+              color: Theme.of(context).colorScheme.onSurface,
+            ),
+            selectedIcon: Icon(
+              Icons.explore,
+              color: Theme.of(context).colorScheme.primary,
+            ),
+            label: 'Explore',
+          ),
+        ],
       ),
       floatingActionButton: FloatingActionButton(
-        onPressed: _incrementCounter,
-        tooltip: 'Increment',
-        child: const Icon(Icons.add),
-      ), // This trailing comma makes auto-formatting nicer for build methods.
+        heroTag: null,
+        onPressed: () {
+          widget.toggleTheme();
+        },
+        child: Icon(
+          widget.themeMode == ThemeMode.dark
+              ? Icons.light_mode
+              : Icons.dark_mode,
+        ),
+      ),
+      floatingActionButtonLocation: FloatingActionButtonLocation.startFloat,
+      body: [
+        ListIngredientsScreen(),
+        ListRecipesScreen(),
+        Scaffold(),
+      ][currentPageIndex],
     );
   }
 }
